@@ -1,8 +1,8 @@
 # ShanghaiTech Blackboard MCP
 
-> **让 AI Agent 接入 Blackboard，从获取作业到辅助完成，少一些来回切换。**
+> **用 Codex 提交 Blackboard 作业，也能查课程、下载附件和跟踪截止时间。**
 
-“看看这周有哪些作业，把附件下载好，带我分析一下题目。”接入 ShanghaiTech Blackboard MCP 后，你可以让 Codex 等 AI Agent 直接读取课程和作业要求、下载附件，再结合 Agent 自身的阅读、推理与编程能力，讲解题目、辅助解答或编写代码。配合定时任务，还能自动跟踪新作业、截止时间变化和新增课件，把反复打开网页查找信息的步骤交给自动化。
+“把这份 PDF 提交到 Blackboard 的指定作业，先让我核对课程、作业和文件。”接入 ShanghaiTech Blackboard MCP 后，你可以让 Codex 等 AI Agent 提交作业、读取课程和作业要求、下载附件，再结合 Agent 自身的阅读、推理与编程能力，讲解题目、辅助解答或编写代码。配合定时任务，还能自动跟踪新作业、截止时间变化和新增课件，把反复打开网页查找信息的步骤交给自动化。
 
 本项目提供连接上海科技大学 Blackboard 的工具；资料获取由 MCP 完成，后续的解题与学习辅助由所连接的 Agent 承接。
 
@@ -16,14 +16,13 @@
 
 ## 功能概览
 
+- **提交作业**可以直接在 Codex 中完成。选定课程、作业和一份 PDF，确认后提交并核对 Blackboard 的提交记录。
 - **课程查询**：列出注册课程、搜索课程、查看课程详情及明确的学期 ID。
 - **作业与截止时间**：读取作业说明、系统截止时间。
 - **课件查询**：浏览内容树，查看文档、文件、链接及支持的附件元数据。
 - **作业附件下载**：保存教师发布的附件，文件名使用“课程名-原附件名”，返回本地路径和 SHA-256。
 - **变化监控**：发现新作业、截止时间变化、新课件和课件附件变化，使用本地基线和批次确认避免静默漏报。
 - **本地会话复用**：在专用浏览器登录一次，后续 MCP 调用复用保存的会话；过期后手动重新登录。
-
-默认配置通过 GET 读取 Blackboard 数据，监控和下载会写入本地文件。本机 STDIO 可选用学生端表单首次提交一份 PDF。 [个人作业提交](docs/integration.md#个人作业提交)
 
 ## 安装前准备
 
@@ -32,7 +31,7 @@
 1. Python **3.11 或以上**，以及 Git。
 2. 能正常登录 Blackboard 的个人账号。
 3. 能访问学校 Blackboard 的网络环境。
-4. 支持启动本地 STDIO MCP 的客户端，例如 Codex。
+4. 支持本项目的 MCP 客户端，例如 Codex。
 
 下文并列提供 **Windows PowerShell** 和 **macOS Terminal（zsh/bash）** 命令。获取项目后，其余命令均在项目根目录执行。先确认 Windows 的 `python --version` 或 macOS 的 `python3 --version` 为 **3.11 或以上**；若默认命令版本较旧，请先安装新版 Python，并使用对应解释器创建虚拟环境，例如 macOS 的 `python3.11 -m venv .venv`。
 
@@ -143,7 +142,7 @@ fi
 | `.local/plugins/blackboard/` | 绑定当前运行环境的插件副本 |
 | `.local/.agents/plugins/marketplace.json` | 本地插件目录索引 |
 
-这些文件均留在本机。脚本保留其他 Codex 设置；如果同名 MCP 条目已经存在，也会保留该条目。对于已有 STDIO 配置，脚本会比较 `command`、`args` 和 `cwd` 与当前运行环境：不同则列出差异字段和当前路径的替换内容，方便项目搬家后刷新；不会自动覆盖自定义设置。虚拟环境不适合直接搬移，迁移项目后应先在新位置重建 `.venv`、安装依赖，再使用新环境运行配置脚本。[Python 虚拟环境迁移说明](https://docs.python.org/3/library/venv.html#how-venvs-work)
+这些文件均留在本机。脚本保留其他 Codex 设置；如果同名 MCP 条目已经存在，也会保留该条目。移动项目后，先在新位置重建 `.venv` 并安装依赖，再使用新环境运行配置脚本。如果启动路径有变化，脚本会列出需要更新的字段和新值，以便你将它们填入已有配置。 [Python 虚拟环境迁移说明](https://docs.python.org/3/library/venv.html#how-venvs-work)
 
 随后在 Codex 中打开并信任这个项目，重新加载 MCP 或新建项目聊天。服务名是 `shanghaitech-blackboard`，默认可发现 **14 个工具**。项目级配置只在受信任项目中加载，配置格式见 [Codex 官方 MCP 文档](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)。
 
@@ -153,7 +152,7 @@ fi
 
 MCP 连接成功时，`get_connection_status` 的结果应包含 `state="ok"`、`complete=true` 和 `data.authenticated=true`。
 
-STDIO 服务由客户端启动，不需要另外开一个终端长期运行。手动运行 `blackboard-mcp` 后等待输入，是它在等待 MCP 协议消息。
+Codex 会按项目配置自动启动 Blackboard MCP。
 
 ### 4. 设置默认学期
 
@@ -177,6 +176,10 @@ current_term_id = "_110_1" # 仅为格式示例，务必替换为自己的实际
 ## 日常使用示例
 
 完成配置后，可直接在聊天中提出需求：
+
+> 把这份 PDF 提交到指定作业，先让我核对课程、作业和文件。
+
+目前支持个人作业首次提交一份 PDF。首次使用前请开启提交功能。 [开启与使用方法](docs/integration.md#个人作业提交)
 
 > 查找“某课程”的课程信息，列出它的作业和截止时间。
 
@@ -211,7 +214,7 @@ current_term_id = "_110_1" # 仅为格式示例，务必替换为自己的实际
 | `check_updates` | `watcher_id`，可选 `course_ids` 或 `term_id` | 比较快照，返回变化或待确认批次 |
 | `acknowledge_updates` | `watcher_id`、`batch_token` | 确认已成功处理的变化批次 |
 
-下载和监控工具需要本地文件写权限。本机 STDIO 启用个人作业提交后会新增 `prepare_assignment_submission` 与 `submit_assignment`。 [配置与确认流程](docs/integration.md#个人作业提交)
+下载和监控工具需要本地文件写权限。启用个人作业提交后可使用 `prepare_assignment_submission` 与 `submit_assignment`。 [配置与确认流程](docs/integration.md#个人作业提交)
 
 ## 作业附件下载
 
