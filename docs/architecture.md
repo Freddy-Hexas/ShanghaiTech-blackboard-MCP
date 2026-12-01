@@ -18,11 +18,13 @@ flowchart LR
 
 ## 认证与传输
 
-登录使用专用 Chromium Profile；MCP 每次工具调用从保存的 Cookie 创建独立 HTTPX AsyncClient，不启动浏览器、不读取交互式输入。API、页面和文件请求共享 Cookie jar；本人注册接口确认身份后保存更新，401/明确登录页面清除失效缓存。完整 origin 包含端口，TLS 校验保持开启。文件下载允许经过逐跳校验的同源、同附件 WebDAV 重定向。
+登录使用专用 Chromium Profile；常规读取工具从保存的 Cookie 创建独立 HTTPX AsyncClient。API、页面和文件请求共享 Cookie jar；本人注册接口确认身份后保存更新，401/明确登录页面清除失效缓存。完整 origin 包含端口，TLS 校验保持开启。文件下载允许经过逐跳校验的同源、同附件 WebDAV 重定向。
 
-同一实例的工具串行执行；共享 `.session.lock` 防止多个进程或登录程序同时修改会话。冲突返回 `session_busy`，不删除其他浏览器锁。
+读取工具在同一实例内串行执行。共享 `.session.lock` 防止多个进程或登录程序同时操作会话。冲突返回 `session_busy`，不删除其他浏览器锁。
 
 默认 STDIO 的 stdout 只承载 MCP 协议。HTTP 只绑定 `127.0.0.1`，要求独立的 MCP Bearer token；该 token 不等于学校 Cookie，也不是 OAuth 实现。HTTP 默认不打印访问日志。未提供公共服务器或代理配置。
+
+启用本机提交工具后，由专用 Chromium 加载学生端表单。预览令牌在进程内短期绑定账号、作业和文件哈希。确认后最多发出一次同源提交请求，并通过单独的读取核验提交历史。 [个人作业提交](integration.md#个人作业提交)
 
 ## 数据与完整性
 

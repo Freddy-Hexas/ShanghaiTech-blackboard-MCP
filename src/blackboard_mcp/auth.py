@@ -75,7 +75,9 @@ class PlaywrightTransport:
 
 
 @asynccontextmanager
-async def browser_session(settings: Settings, *, interactive: bool = False):
+async def browser_session(
+    settings: Settings, *, interactive: bool = False, block_service_workers: bool = False
+):
     if not interactive and not (settings.profile_dir / PROFILE_MARKER).is_file():
         raise BlackboardError(
             "login_required", "Initialize the dedicated profile with login first."
@@ -97,6 +99,7 @@ async def browser_session(settings: Settings, *, interactive: bool = False):
                 headless=not interactive,
                 ignore_https_errors=False,
                 accept_downloads=False,
+                service_workers="block" if block_service_workers else "allow",
                 timeout=30000,
             )
             try:

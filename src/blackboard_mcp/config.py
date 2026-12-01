@@ -1,4 +1,4 @@
-"""Explicit TOML configuration shared by login, MCP reads and monitoring."""
+"""Explicit TOML configuration for login, reads, monitoring and submission."""
 
 import re
 import tomllib
@@ -34,6 +34,8 @@ class Settings:
     max_courses: int = 20
     max_requests: int = 300
     tool_timeout_seconds: float = 180
+    enable_submissions: bool = False
+    max_submission_bytes: int = 50 * 1024 * 1024
 
     def __post_init__(self):
         try:
@@ -53,10 +55,13 @@ class Settings:
             valid = False
         if not valid:
             raise ValueError("base_url must be an HTTPS origin without credentials or a path")
+        if not isinstance(self.enable_submissions, bool):
+            raise ValueError("enable_submissions must be a boolean")
         bounds = {
             "max_download_bytes": (self.max_download_bytes, 1, 1024 * 1024 * 1024),
             "max_total_download_bytes": (self.max_total_download_bytes, 1, 2 * 1024**3),
             "max_download_files": (self.max_download_files, 1, 100),
+            "max_submission_bytes": (self.max_submission_bytes, 1, 50 * 1024 * 1024),
             "timeout_seconds": (self.timeout_seconds, 1, 60),
             "max_retries": (self.max_retries, 0, 3),
             "min_interval_seconds": (self.min_interval_seconds, 0, 10),
@@ -77,6 +82,7 @@ class Settings:
             "max_download_bytes",
             "max_total_download_bytes",
             "max_download_files",
+            "max_submission_bytes",
             "max_retries",
             "max_pages",
             "max_items",
@@ -109,6 +115,7 @@ def load_settings(path: Path) -> Settings:
                 "max_total_download_bytes",
                 "max_download_files",
             },
+            "submissions": {"enable_submissions", "max_submission_bytes"},
             "network": {
                 "timeout_seconds",
                 "max_retries",

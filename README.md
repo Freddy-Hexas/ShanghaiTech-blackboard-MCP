@@ -23,7 +23,7 @@
 - **变化监控**：发现新作业、截止时间变化、新课件和课件附件变化，使用本地基线和批次确认避免静默漏报。
 - **本地会话复用**：在专用浏览器登录一次，后续 MCP 调用复用保存的会话；过期后手动重新登录。
 
-对 Blackboard 的数据操作均为 GET。服务不提交作业、不修改课程、不读取个人成绩或提交记录；监控和下载会写入本地文件。
+默认配置通过 GET 读取 Blackboard 数据，监控和下载会写入本地文件。本机 STDIO 可选用学生端表单首次提交一份 PDF。 [个人作业提交](docs/integration.md#个人作业提交)
 
 ## 安装前准备
 
@@ -145,7 +145,7 @@ fi
 
 这些文件均留在本机。脚本保留其他 Codex 设置；如果同名 MCP 条目已经存在，也会保留该条目。对于已有 STDIO 配置，脚本会比较 `command`、`args` 和 `cwd` 与当前运行环境：不同则列出差异字段和当前路径的替换内容，方便项目搬家后刷新；不会自动覆盖自定义设置。虚拟环境不适合直接搬移，迁移项目后应先在新位置重建 `.venv`、安装依赖，再使用新环境运行配置脚本。[Python 虚拟环境迁移说明](https://docs.python.org/3/library/venv.html#how-venvs-work)
 
-随后在 Codex 中打开并信任这个项目，重新加载 MCP 或新建项目聊天。服务名是 `shanghaitech-blackboard`，应能发现 **14 个工具**。项目级配置只在受信任项目中加载，配置格式见 [Codex 官方 MCP 文档](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)。
+随后在 Codex 中打开并信任这个项目，重新加载 MCP 或新建项目聊天。服务名是 `shanghaitech-blackboard`，默认可发现 **14 个工具**。项目级配置只在受信任项目中加载，配置格式见 [Codex 官方 MCP 文档](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)。
 
 登录、生成配置并在 Codex 中信任项目后，先调用连接检查工具；可以在聊天中说：
 
@@ -211,7 +211,7 @@ current_term_id = "_110_1" # 仅为格式示例，务必替换为自己的实际
 | `check_updates` | `watcher_id`，可选 `course_ids` 或 `term_id` | 比较快照，返回变化或待确认批次 |
 | `acknowledge_updates` | `watcher_id`、`batch_token` | 确认已成功处理的变化批次 |
 
-下载工具和两个监控工具会写本地文件，因此不是只读工具。客户端的工具权限策略必须允许相应调用。
+下载和监控工具需要本地文件写权限。本机 STDIO 启用个人作业提交后会新增 `prepare_assignment_submission` 与 `submit_assignment`。 [配置与确认流程](docs/integration.md#个人作业提交)
 
 ## 作业附件下载
 
@@ -302,6 +302,7 @@ macOS 使用私有目录和文件权限保护本地缓存，没有额外实现 D
 | `[downloads]` | `download_dir` | `downloads` |
 | `[downloads]` | `max_download_bytes` | `52428800`，50 MiB |
 | `[downloads]` | `max_total_download_bytes`、`max_download_files` | `209715200`、`20` |
+| `[submissions]` | `enable_submissions`、`max_submission_bytes` | 默认关闭，单个 PDF 上限 50 MiB |
 | `[network]` | `timeout_seconds`、`max_retries`、`min_interval_seconds` | 单次请求 15 秒、最多重试 2 次、间隔 0.3 秒 |
 | `[network]` | `max_pages`、`max_items` | 分页和集合数量上限：20、2000 |
 | `[limits]` | `max_depth`、`max_nodes`、`max_courses`、`max_requests` | 12、1000、20、300 |

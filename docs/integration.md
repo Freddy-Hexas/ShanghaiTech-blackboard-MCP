@@ -18,13 +18,39 @@
 
 脚本会生成 `.codex/config.toml`，记录当前 Python、配置文件和工作目录的绝对路径。启动超时为 30 秒，工具超时为 240 秒。
 
-在 Codex 中打开并信任项目，再重新加载 MCP 或新建项目聊天。检查服务 `shanghaitech-blackboard` 是否提供 14 个工具，然后调用 `get_connection_status`。成功结果包含 `state="ok"`、`complete=true`、`data.authenticated=true`。项目级配置需要受信任项目，支持字段见 [官方 MCP 配置](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)。
+在 Codex 中打开并信任项目，再重新加载 MCP 或新建项目聊天。检查服务 `shanghaitech-blackboard` 是否提供默认的 14 个工具，然后调用 `get_connection_status`。成功结果包含 `state="ok"`、`complete=true`、`data.authenticated=true`。项目级配置需要受信任项目，支持字段见 [官方 MCP 配置](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)。
 
 配置脚本保留其他设置，也保留已有的同名 MCP 条目。它不会修改全局配置，不会自动安装插件或创建定时任务。生成的 TOML 使用 UTF-8 原样保存 Unicode 路径，支持中文、空格和 emoji；引号、反斜杠仍正确转义。
 
 如果已有 STDIO 条目的 `command`、`args` 或 `cwd` 与当前运行环境不同，脚本会打印 `Launch settings differ`、差异字段及三项当前配置。项目搬家后，先在新位置重建虚拟环境并安装依赖，再用新环境运行脚本；将提示的三项替换到 `.codex/config.toml` 中已有的 `[mcp_servers.shanghaitech-blackboard]`，保留其他设置，不要追加重复段。重新加载 MCP 后再次调用 `get_connection_status`。已有 HTTP 条目不做本地启动路径比较。
 
 STDIO 进程由客户端启动。无需另外启动常驻 HTTP 服务，也不必提前在终端运行 `blackboard-mcp`。
+
+## 个人作业提交
+
+本机 STDIO 可经学生端表单提交本人课程中的 Classic 个人作业。当前支持首次提交单个 PDF。已有尝试、草稿或小组作业请在 Blackboard 中处理。
+
+在本机 `config.local.toml` 添加以下设置，再重新加载 MCP 或新建项目聊天。
+
+~~~toml
+[submissions]
+enable_submissions = true
+~~~
+
+1. 用 `list_assignments` 取得准确的 `course_id` 和 `content_id`。
+2. 调用 `prepare_assignment_submission`，传入这两个 ID 和本机 PDF 的绝对路径 `file_path`。展示课程、作业、文件和大小让用户核对。预览返回 `data.status=ready_for_confirmation`。
+3. 用户明确确认这份预览后，在同一个 MCP 会话里调用 `submit_assignment`，传入预览的 `confirmation_token` 和 `confirmed=true`。令牌有效期为 5 分钟，仅可使用一次。工具会重新校验账号、作业和文件 SHA-256。
+
+当 `state=ok` 且 `data.status=submitted` 时，工具已在学生端提交历史中复核附件。遇到 `submission_unconfirmed` 时，打开结果中的作业链接，先核对提交历史再决定是否新建预览。提交工具用于用户在场的交互式聊天，无人值守任务使用读取工具。
+
+Codex 支持给提交工具单独设置确认模式。 [Codex MCP 配置](https://learn.chatgpt.com/docs/extend/mcp)
+
+~~~toml
+[mcp_servers.shanghaitech-blackboard.tools.submit_assignment]
+approval_mode = "prompt"
+~~~
+
+学生端的上传与复查步骤见 [Anthology 作业说明](https://help.anthology.com/blackboard/student/en/original-course-view/assignments/submit-assignments.html)。
 
 ## 其他 STDIO 客户端
 

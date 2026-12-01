@@ -26,7 +26,8 @@ cache/
 *.db-*
 
 # Local tests, diagnostic scripts, and development reports (not published)
-/tests/
+/tests/*
+!/tests/test_submission.py
 /scripts/*
 !/scripts/configure_codex.py
 /docs/research-*.md

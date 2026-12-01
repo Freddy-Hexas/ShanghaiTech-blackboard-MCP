@@ -17,6 +17,11 @@ max_download_bytes = 52428800
 max_total_download_bytes = 209715200
 max_download_files = 20
 
+[submissions]
+# 仅用于本机 STDIO。开启后可预览并确认提交个人 Classic 作业的单个 PDF。
+enable_submissions = false
+max_submission_bytes = 52428800
+
 [network]
 timeout_seconds = 15
 max_retries = 2

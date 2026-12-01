@@ -42,6 +42,7 @@
 | 课件 | `materials`，各项包含 `attachments` 和 `attachments_state` |
 | 附件列表 | `attachments`，含不透明附件 `id` 和原始 `file_name` |
 | 附件下载 | `files`、`failed`；成功文件含 `path`、`saved_file_name`、`bytes`、`sha256` |
+| 个人作业提交（可选） | 预览返回课程、作业、PDF 的 SHA-256 和 `confirmation_token`。提交成功返回 `data.status=submitted` 与历史页核验证据 |
 | 监控 | `monitor_state`、范围、快照时间、事件、`batch_token`；字段依状态而异 |
 
 内部课程、内容、学期 ID 采用 `_数字_数字` 格式。附件 ID 与监控 token 应原样使用工具返回值，不要从文件名、链接或课程代码中猜测。
@@ -69,7 +70,7 @@ Classic 作业附件另走经过授权和精确定位的页面路径：
 - `GET /webapps/blackboard/content/listContent.jsp`：读取父目录中该作业条目。
 - `GET /bbcswebdav/...`：下载与该作业和资源标识匹配的同源教师附件。
 
-此兼容路径不访问作业提交或尝试页面。详见 [附件说明](attachments.md)。
+附件路径详见 [附件说明](attachments.md)。可选的提交工具另行使用学生端 `/webapps/assignment/uploadAssignment` 表单，并在提交历史中核验结果。[提交工具](integration.md#个人作业提交)
 
 ## 内容类型
 
